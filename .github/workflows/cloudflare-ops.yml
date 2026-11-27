@@ -1,0 +1,76 @@
+name: Cloudflare Ops (Inspect & Cleanup)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Operation to perform"
+        required: true
+        default: "inspect"
+        type: choice
+        options:
+          - inspect
+          - delete_pages_project
+          - delete_worker
+          - attach_custom_domain
+      target_name:
+        description: "Exact Pages project name, Worker script name, or custom domain (for mutating actions)"
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Cloudflare API operation
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OP_ACTION: ${{ inputs.action }}
+          OP_TARGET: ${{ inputs.target_name }}
+        run: |
+          set -euo pipefail
+          API="https://api.cloudflare.com/client/v4"
+
+          if [ "$OP_ACTION" = "inspect" ]; then
+            echo "=== Cloudflare Pages Projects ==="
+            curl -sS -H "Authorization: Bearer $CF_TOKEN" \
+              "$API/accounts/$CF_ACCT/pages/projects" \
+              | jq -r 'if .success then (.result[] | "\(.name) | subdomain=\(.subdomain) | domains=\(.domains | join(","))") else "ERROR: \(.errors)" end'
+
+            echo ""
+            echo "=== Cloudflare Workers Scripts ==="
+            curl -sS -H "Authorization: Bearer $CF_TOKEN" \
+              "$API/accounts/$CF_ACCT/workers/scripts" \
+              | jq -r 'if .success then (.result[] | .id) else "ERROR: \(.errors)" end'
+
+            echo ""
+            echo "=== Cloudflare Zones ==="
+            curl -sS -H "Authorization: Bearer $CF_TOKEN" \
+              "$API/zones?account.id=$CF_ACCT" \
+              | jq -r 'if .success then (.result[] | "\(.name) | id=\(.id) | status=\(.status)") else "ERROR: \(.errors)" end'
+
+          elif [ "$OP_ACTION" = "delete_pages_project" ]; then
+            test -n "$OP_TARGET"
+            echo "Deleting Cloudflare Pages project: $OP_TARGET"
+            curl -sS -X DELETE -H "Authorization: Bearer $CF_TOKEN" \
+              "$API/accounts/$CF_ACCT/pages/projects/$OP_TARGET" \
+              | jq '{success, errors, messages}'
+
+          elif [ "$OP_ACTION" = "delete_worker" ]; then
+            test -n "$OP_TARGET"
+            echo "Deleting Cloudflare Worker: $OP_TARGET"
+            curl -sS -X DELETE -H "Authorization: Bearer $CF_TOKEN" \
+              "$API/accounts/$CF_ACCT/workers/scripts/$OP_TARGET" \
+              | jq '{success, errors, messages}'
+
+          elif [ "$OP_ACTION" = "attach_custom_domain" ]; then
+            test -n "$OP_TARGET"
+            echo "Attaching custom domain $OP_TARGET to Pages project art-prof"
+            curl -sS -X POST -H "Authorization: Bearer $CF_TOKEN" \
+              -H "Content-Type: application/json" \
+              --data "{\"name\":\"$OP_TARGET\"}" \
+              "$API/accounts/$CF_ACCT/pages/projects/art-prof/domains" \
+              | jq '{success, result: (.result // null | if . then {name, status, validation_data} else null end), errors}'
+          fi
