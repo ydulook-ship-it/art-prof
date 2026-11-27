@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>art.prof — Free Reference Value, Notan &amp; Paint Mixing Studio</title>
+  <meta
+    name="description"
+    content="Analyze painting and drawing references right in your browser. Instant Munsell value maps, 2- &amp; 3-tone Notan studies, composition grids, Kubelka-Munk oil &amp; watercolor pigment recipes, and a timed gesture practice studio. 100% private."
+  />
+  <meta name="keywords" content="notan value tool, value study app, paint mixing calculator from photo, squint value analyzer, composition grid overlay, gesture drawing timer, Munsell value histogram" />
+  <link rel="canonical" href="https://art.prof/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://art.prof/" />
+  <meta property="og:title" content="art.prof — Reference Study, Value &amp; Pigment Analyzer" />
+  <meta
+    property="og:description"
+    content="Turn any reference photo into value bands, 2-tone Notan studies, proportion grids, and real oil or watercolor pigment mixing recipes. 100% client-side."
+  />
+  <meta property="og:image" content="https://art.prof/assets/atelier-still-life.jpg" />
+
+  <!-- Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+
+  <!-- Structured Data for Search Engines -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "art.prof",
+      "url": "https://art.prof/",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "description": "Free client-side reference study workbench for painters and illustrators: Munsell value maps, 2- and 3-tone Notan massing, composition grids, Kubelka-Munk pigment mixing recipes, and timed sketching sessions."
+    }
+  </script>
+</head>
+<body>
+  <!-- Optional Sponsor Strip (enable in config.js) -->
+  <div id="sponsor-strip" class="sponsor-strip" role="region" aria-label="Studio Sponsor">
+    <span id="sponsor-badge" class="sponsor-badge">Studio Partner</span>
+    <a id="sponsor-link" href="#" target="_blank" rel="noopener noreferrer sponsored"></a>
+  </div>
+
+  <!-- Studio Header -->
+  <header class="site-header">
+    <div class="brand-group">
+      <h1 class="brand-mark">
+        <a href="#top" class="brand-mark">art<span class="brand-dot">.</span>prof</a>
+      </h1>
+      <span class="brand-subtitle">Reference Study, Value &amp; Pigment Analyzer</span>
+    </div>
+
+    <div class="header-actions">
+      <span class="privacy-chip" title="Images are processed locally via HTML5 Canvas and never uploaded to any server">
+        ● 100% Local &amp; Private
+      </span>
+      <input id="file-input" type="file" accept="image/*" multiple class="sr-only" />
+      <button id="btn-upload" type="button" class="btn btn-primary">
+        Upload Reference
+      </button>
+      <button id="btn-export-sheet" type="button" class="btn" title="Download PNG study sheet with value map, notan, and palette">
+        Export Sheet
+      </button>
+      <button id="btn-open-pro" type="button" class="btn">
+        Atelier Pro
+      </button>
+      <button id="btn-theme-toggle" type="button" class="btn btn-icon" aria-label="Toggle Light or Dark Studio Theme">
+        ☾
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workbench -->
+  <main id="top" class="workbench">
+    <!-- Left Column: Canvas Stage -->
+    <section class="stage-column" aria-label="Reference Canvas">
+      <div class="stage-toolbar">
+        <div class="mode-strip" role="tablist" aria-label="Analysis View Mode">
+          <button type="button" class="mode-btn is-active" data-mode="original" id="mode-original">Original</button>
+          <button type="button" class="mode-btn" data-mode="grayscale" id="mode-grayscale">Grayscale</button>
+          <button type="button" class="mode-btn" data-mode="value" id="mode-value">Value Bands</button>
+          <button type="button" class="mode-btn" data-mode="notan" id="mode-notan">Notan</button>
+          <button type="button" class="mode-btn" data-mode="edges" id="mode-edges">Contours</button>
+        </div>
+
+        <div class="quick-actions">
+          <button type="button" id="btn-split-compare" class="toggle-chip" title="Compare Original vs Analysis (S)">
+            Split Compare
+          </button>
+          <button type="button" id="btn-flip-h" class="toggle-chip" title="Flip Horizontal (H)">
+            Flip H
+          </button>
+          <button type="button" id="btn-flip-v" class="toggle-chip" title="Upside-Down Study (V)">
+            Flip V
+          </button>
+        </div>
+      </div>
+
+      <div id="canvas-frame" class="canvas-frame">
+        <div id="timer-hud" class="timer-hud" aria-live="polite">
+          <span class="timer-hud-dot"></span>
+          <span id="timer-hud-text">02:00</span>
+        </div>
+
+        <div id="canvas-inner" class="canvas-inner">
+          <canvas id="studio-canvas"></canvas>
+          <div id="sample-pin" class="sample-pin" aria-hidden="true"></div>
+          <div id="split-handle" class="split-handle" role="slider" aria-label="Split comparison divider">
+            <span class="split-knob">⇄</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-footer">
+        <div class="stage-footer-left">
+          <span>Click canvas to sample pigment · Drop or paste (<span class="kbd">Ctrl+V</span>) any photo</span>
+          <span>Shortcuts: <span class="kbd">1–5</span> modes · <span class="kbd">H</span>/<span class="kbd">V</span> flip · <span class="kbd">Space</span> timer</span>
+        </div>
+        <button id="btn-load-sample" type="button" class="btn btn-ghost btn-sm">
+          Reset Sample Still Life
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Column: Studio Inspector -->
+    <aside class="inspector-panel" aria-label="Studio Controls">
+      <nav class="inspector-tabs" role="tablist">
+        <button type="button" class="tab-btn is-active" data-tab="value" id="tab-value">Value &amp; Grid</button>
+        <button type="button" class="tab-btn" data-tab="pigments" id="tab-pigments">Pigments</button>
+        <button type="button" class="tab-btn" data-tab="timer" id="tab-timer">Timer</button>
+      </nav>
+
+      <!-- TAB 1: Value & Grid -->
+      <div class="tab-pane is-active" data-pane="value" id="pane-value">
+        <!-- Mode-specific controls -->
+        <div class="control-section" id="controls-value" style="display: none;">
+          <div class="section-header">
+            <h2 class="section-title">Value Posterize</h2>
+            <span id="readout-value-steps" class="mono-value">5 values</span>
+          </div>
+          <div class="slider-row">
+            <input id="slider-value-steps" type="range" min="2" max="9" step="1" value="5" />
+          </div>
+        </div>
+
+        <div class="control-section" id="controls-notan" style="display: none;">
+          <div class="section-header">
+            <h2 class="section-title">Notan Massing</h2>
+            <span id="readout-notan-threshold" class="mono-value">46%</span>
+          </div>
+          <div class="segmented">
+            <button type="button" class="seg-btn is-active" data-notan-tones="2">2-Tone Notan</button>
+            <button type="button" class="seg-btn" data-notan-tones="3">3-Tone Notan</button>
+          </div>
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <span>Light / Dark Threshold</span>
+            </div>
+            <input id="slider-notan-threshold" type="range" min="25" max="230" step="1" value="118" />
+          </div>
+        </div>
+
+        <div class="control-section" id="controls-edges" style="display: none;">
+          <div class="section-header">
+            <h2 class="section-title">Contour Sensitivity</h2>
+            <span id="readout-edge-strength" class="mono-value">55%</span>
+          </div>
+          <div class="slider-row">
+            <input id="slider-edge-strength" type="range" min="20" max="120" step="1" value="55" />
+          </div>
+        </div>
+
+        <!-- Squint Blur (works across all modes) -->
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Squint Simplifier</h2>
+            <span id="readout-squint" class="mono-value">Off</span>
+          </div>
+          <div class="slider-row">
+            <input id="slider-squint" type="range" min="0" max="12" step="0.5" value="0" />
+          </div>
+        </div>
+
+        <!-- Munsell Value Histogram -->
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Value Distribution (V1–V10)</h2>
+          </div>
+          <div class="histogram-box">
+            <div id="histogram-bars" class="histogram-bars" aria-label="Ten-step Munsell value histogram"></div>
+            <div class="hist-scale">
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              <span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
+            </div>
+            <div class="tonal-summary">
+              <span>Darks <strong id="stat-dark-pct" class="mono-value">—</strong></span>
+              <span>Mids <strong id="stat-mid-pct" class="mono-value">—</strong></span>
+              <span>Lights <strong id="stat-light-pct" class="mono-value">—</strong></span>
+            </div>
+            <div id="tonal-diagnosis" class="tonal-diagnosis">Analyzing tonal balance…</div>
+          </div>
+        </div>
+
+        <!-- Composition & Sighting Grids -->
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Composition &amp; Sighting Grid</h2>
+          </div>
+          <div class="grid-options">
+            <button type="button" class="option-pill is-active" data-grid="none">None</button>
+            <button type="button" class="option-pill" data-grid="thirds">Rule of 3rds</button>
+            <button type="button" class="option-pill" data-grid="golden">Golden Phi</button>
+            <button type="button" class="option-pill" data-grid="grid4">4 × 4 Grid</button>
+            <button type="button" class="option-pill" data-grid="grid6">6 × 6 Grid</button>
+            <button type="button" class="option-pill" data-grid="grid8">8 × 8 Grid</button>
+            <button type="button" class="option-pill" data-grid="armature">Armature</button>
+            <button type="button" class="option-pill" data-grid="plumb">Plumb Lines</button>
+          </div>
+
+          <div class="segmented" style="margin-top: 4px;">
+            <button type="button" class="seg-btn is-active" data-grid-color="light">Light Ink</button>
+            <button type="button" class="seg-btn" data-grid-color="dark">Dark Ink</button>
+            <button type="button" class="seg-btn" data-grid-color="accent">Vermilion</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <span>Line Opacity</span>
+              <span id="readout-grid-opacity" class="mono-value">65%</span>
+            </div>
+            <input id="slider-grid-opacity" type="range" min="0.15" max="1" step="0.05" value="0.65" />
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Pigment Mixer -->
+      <div class="tab-pane" data-pane="pigments" id="pane-pigments">
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Medium</h2>
+            <button id="btn-save-swatch" type="button" class="btn btn-sm">+ Save Swatch</button>
+          </div>
+          <div class="segmented">
+            <button type="button" class="seg-btn is-active" data-medium="oil">Oil / Acrylic</button>
+            <button type="button" class="seg-btn" data-medium="watercolor">Watercolor</button>
+          </div>
+
+          <div class="swatch-comparison">
+            <div class="swatch-tile">
+              <div id="swatch-target-bar" class="swatch-color-bar"></div>
+              <div class="swatch-meta">
+                <span>Sampled</span>
+                <span id="swatch-target-hex" class="mono-value">#C2842C</span>
+              </div>
+            </div>
+            <div class="swatch-tile">
+              <div id="swatch-mixed-bar" class="swatch-color-bar"></div>
+              <div class="swatch-meta">
+                <span>Mixed Paint</span>
+                <span id="swatch-mixed-hex" class="mono-value">#C1822A</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="color-metrics">
+            <div class="metric-cell">
+              <span class="metric-label">Munsell</span>
+              <span id="metric-munsell" class="metric-val">V 5.8</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Temp</span>
+              <span id="metric-temp" class="metric-val">Warm</span>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-label">Match</span>
+              <span id="metric-match" class="metric-val">96%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Kubelka-Munk Mixing Recipe</h2>
+          </div>
+          <div id="recipe-list" class="recipe-list"></div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Extracted Image Palette</h2>
+          </div>
+          <div id="dominant-palette" class="palette-strip"></div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Saved Study Swatches</h2>
+          </div>
+          <div id="saved-swatches" class="saved-swatches"></div>
+        </div>
+
+        <!-- Contextual Affiliate Supply Recommendations -->
+        <div id="supply-box" class="supply-box">
+          <div class="section-header">
+            <h2 class="section-title">Pigments Used in This Mix</h2>
+          </div>
+          <div id="supply-list" class="supply-list"></div>
+          <p id="affiliate-note" class="affiliate-note">
+            Studio links may earn a small commission at no extra cost to you, keeping art.prof free.
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 3: Study Timer -->
+      <div class="tab-pane" data-pane="timer" id="pane-timer">
+        <div class="control-section">
+          <div class="timer-display">
+            <div id="timer-clock" class="timer-clock">02:00</div>
+            <div id="timer-sub" class="timer-sub">Interval set to 2 min</div>
+          </div>
+
+          <div class="preset-grid">
+            <button type="button" class="option-pill" data-duration="30">30 sec</button>
+            <button type="button" class="option-pill" data-duration="60">1 min</button>
+            <button type="button" class="option-pill is-active" data-duration="120">2 min</button>
+            <button type="button" class="option-pill" data-duration="300">5 min</button>
+            <button type="button" class="option-pill" data-duration="600">10 min</button>
+            <button type="button" class="option-pill" data-duration="1200">20 min</button>
+          </div>
+
+          <div class="timer-controls">
+            <button id="btn-timer-start" type="button" class="btn btn-primary">Start Study</button>
+            <button id="btn-timer-reset" type="button" class="btn">Reset</button>
+            <button id="btn-timer-next" type="button" class="btn" title="Next reference in queue">Next →</button>
+          </div>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Session Options</h2>
+            <span id="studies-count" class="mono-value">0 completed</span>
+          </div>
+          <label class="checkbox-row">
+            <span>Gentle bell chime on interval end</span>
+            <input id="check-timer-sound" type="checkbox" checked />
+          </label>
+          <label class="checkbox-row">
+            <span>Auto-flip reference horizontally each round</span>
+            <input id="check-timer-autoflip" type="checkbox" />
+          </label>
+        </div>
+
+        <div class="control-section">
+          <div class="section-header">
+            <h2 class="section-title">Reference Queue</h2>
+            <span id="queue-count" class="mono-value">1 image</span>
+          </div>
+          <div id="queue-strip" class="queue-strip"></div>
+          <p class="affiliate-note">
+            Tip: Select or drag multiple photos from your computer at once to run a distraction-free gesture or value-thumbnail session.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Editorial Guide Below the Fold (SEO & Artist Education) -->
+  <section class="guide-section" aria-label="Reference Study Guide">
+    <div class="guide-intro">
+      <h2>How to Use Value, Notan &amp; Pigment Analysis Before You Paint</h2>
+      <p>
+        Most paintings succeed or fail in the first ten minutes of planning. Use this studio workbench to check your light-and-shadow design, proportions, and paint mixtures before committing brush to canvas.
+      </p>
+    </div>
+
+    <div class="guide-grid">
+      <article class="guide-item">
+        <h3>1. Start With a 2-Tone Notan</h3>
+        <p>
+          Switch to <strong>Notan</strong> and nudge the threshold slider until your subject's primary light and shadow shapes read cleanly as a bold graphic pattern. If the 2-tone silhouette works, the finished painting will hold together from across the room.
+        </p>
+      </article>
+
+      <article class="guide-item">
+        <h3>2. Squint to Simplify Value Bands</h3>
+        <p>
+          Open <strong>Value Bands</strong> (3 to 5 steps) and raise the <strong>Squint Simplifier</strong> to 3–5 px. Blurring away surface texture reveals the big tonal masses—just like squinting at a still life or landscape in person.
+        </p>
+      </article>
+
+      <article class="guide-item">
+        <h3>3. Mix Subtractive Pigments, Not RGB</h3>
+        <p>
+          Click anywhere on your reference to compute a Kubelka-Munk pigment recipe from a classic 12-tube palette. Unlike naive RGB mixing, subtractive modeling reflects how real ultramarine, yellow ochre, and umber behave on a palette.
+        </p>
+      </article>
+
+      <article class="guide-item">
+        <h3>4. Flip Often &amp; Check Your Plumb Lines</h3>
+        <p>
+          Tap <span class="kbd">H</span> to mirror your reference and catch symmetry drift immediately, or enable <strong>Golden Phi</strong> and <strong>Baroque Armature</strong> overlays to inspect focal alignment before exporting a printable PNG study sheet.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span><strong>art.prof</strong> — Independent reference analysis utility for painters, illustrators &amp; students.</span>
+      <span>100% browser-based · Your images are never uploaded or stored.</span>
+    </div>
+  </footer>
+
+  <!-- Atelier Pro & Support Modal -->
+  <div id="pro-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="pro-modal-title" class="modal-title">Support art.prof · Atelier Pro</h2>
+          <span id="pro-price-label" class="mono-value" style="color: var(--accent);">$14 one-time</span>
+        </div>
+        <button id="btn-close-pro" type="button" class="btn btn-ghost btn-icon" aria-label="Close">✕</button>
+      </div>
+
+      <p style="margin:0; font-size:13.5px; color:var(--ink-secondary);">
+        Core value analysis, Notan massing, grids, pigment recipes, and the gesture timer are free forever. Upgrade once to support independent development and unlock studio print exports:
+      </p>
+
+      <ul class="pro-feature-list">
+        <li>High-resolution 2400px (300 DPI) printable Study Sheet exports</li>
+        <li>One-time license — no recurring subscriptions or accounts</li>
+        <li>Supports keeping art.prof fast, ad-free, and 100% private</li>
+      </ul>
+
+      <div class="modal-actions">
+        <button id="btn-pro-checkout" type="button" class="btn btn-primary">
+          Unlock Atelier Pro ($14 one-time)
+        </button>
+        <a id="btn-tip-jar" href="#" target="_blank" rel="noopener noreferrer" class="btn">
+          Leave a Studio Tip ☕
+        </a>
+        <button id="btn-pro-preview" type="button" class="btn btn-ghost btn-sm">
+          Toggle Local Pro Preview (Owner Test Mode)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="pigments.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

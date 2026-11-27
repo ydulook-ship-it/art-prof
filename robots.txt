@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://art.prof/sitemap.xml
