@@ -37,19 +37,17 @@ jobs:
             echo "=== Cloudflare Pages Projects ==="
             curl -sS -H "Authorization: Bearer $CF_TOKEN" \
               "$API/accounts/$CF_ACCT/pages/projects" \
-              | jq -r 'if .success then (.result[] | "\(.name) | subdomain=\(.subdomain) | domains=\(.domains | join(","))") else "ERROR: \(.errors)" end'
+              | jq '{success, errors, projects: [(.result // [])[] | {name, subdomain, domains}]}'
 
-            echo ""
             echo "=== Cloudflare Workers Scripts ==="
             curl -sS -H "Authorization: Bearer $CF_TOKEN" \
               "$API/accounts/$CF_ACCT/workers/scripts" \
-              | jq -r 'if .success then (.result[] | .id) else "ERROR: \(.errors)" end'
+              | jq '{success, errors, scripts: [(.result // [])[] | {id, handlers, modified_on}]}'
 
-            echo ""
             echo "=== Cloudflare Zones ==="
             curl -sS -H "Authorization: Bearer $CF_TOKEN" \
-              "$API/zones?account.id=$CF_ACCT" \
-              | jq -r 'if .success then (.result[] | "\(.name) | id=\(.id) | status=\(.status)") else "ERROR: \(.errors)" end'
+              "$API/zones" \
+              | jq '{success, errors, zones: [(.result // [])[] | {name, id, status}]}'
 
           elif [ "$OP_ACTION" = "delete_pages_project" ]; then
             test -n "$OP_TARGET"
